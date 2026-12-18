@@ -106,7 +106,7 @@ ScrPlace4:
     ldx $A0 : beq +
     lda #$0002
     jsl $04F141
-+   jsl Scr4Mode : bcc .done
++   jsl ScrPlaceOrder4 : bcc .done
     lda $1864 : sta.l !ScrSave1864
     ldx !P3_ptr : beq +
     lda #$0004 : sta $1864
@@ -597,6 +597,26 @@ FinalPoints4:
 .labels:                            ; "3P-POINTS", "4P-POINTS" (digit = value + 1,
     db $04, $1F, $2B, $1F, $1E, $18, $1D, $23, $22  ; A = $10, - = $2B)
     db $05, $1F, $2B, $1F, $1E, $18, $1D, $23, $22
+
+; Carry set if 3P/4P, as Scr4Mode; then also every player's +$12 = the depth of their
+; place in the line-up (P1/P2 in front at $C0, P3/P4 behind them at $A0). The draw
+; order goes by +$12, the depth as of each player's last own step, and the placement
+; sets +$0C alone: the order was still the one from the corridor, so a player in the
+; back row could be drawn over the one in front.
+ScrPlaceOrder4:
+    jsl Scr4Mode : bcc .done
+    lda #$00C0
+    ldx $9E : beq +
+    sta $12,x
++   ldx $A0 : beq +
+    sta $12,x
++   lda #$00A0
+    ldx !P3_ptr : beq +
+    sta $12,x
++   ldx !P4_ptr : beq .done
+    sta $12,x
+.done:
+    rtl
 
 Scripts4End:
 assert Scripts4End <= $20FFFF, "scripts4 code overflows bank $20"
